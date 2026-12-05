@@ -47,7 +47,7 @@ def run() -> None:
     shortlist = []
     for job in filtered[:10]:
         verdict = evaluate_job_with_gemini(job, profile)
-        if verdict.get("visa_safe") and verdict.get("health_safe") and verdict.get("score", 0) >= 7:
+        if verdict.get("visa_safe") and verdict.get("constraints_ok") and verdict.get("score", 0) >= 7:
             shortlist.append({**job, "ai_evaluation": verdict})
 
     shortlist.sort(key=lambda x: x["ai_evaluation"]["score"], reverse=True)

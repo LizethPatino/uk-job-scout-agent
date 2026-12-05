@@ -1,6 +1,6 @@
 # UK Job Scout Agent 🇬🇧🤖
 
-An automated, zero-cost AI job scouting pipeline built with Python, the Reed UK API, Gemini 3.5 Flash-Lite, and GitHub Actions. Designed to filter part-time UK roles against strict legal (UK Student Visa PAYE compliance) and ergonomic constraints before scoring candidate fit.
+An automated, zero-cost AI job scouting pipeline built with Python, the Reed UK API, Gemini 3.5 Flash-Lite, and GitHub Actions. Designed to filter part-time UK roles against strict legal (UK Student Visa PAYE compliance) and work-setting constraints before scoring candidate fit.
 
 ## Architecture
 
@@ -10,8 +10,8 @@ An automated, zero-cost AI job scouting pipeline built with Python, the Reed UK 
 ```
 
 ### Key Engineering Decisions
-* **Two-Stage Filtering (Cost & Token Optimization):** A deterministic regex gatekeeper (`src/hard_filters.py`) uses word-boundary matching (`\b`) to eliminate non-compliant or physically demanding roles at **0 token cost** before invoking the LLM.
-* **Structured AI Evaluation:** Uses `google-genai` with `response_mime_type="application/json"` and `temperature=0.1` (`src/evaluator.py`) to enforce deterministic schema outputs (`score`, `visa_safe`, `health_safe`, `reason`, and tailored `cv_angle`).
+* **Two-Stage Filtering (Cost & Token Optimization):** A deterministic regex gatekeeper (`src/hard_filters.py`) uses word-boundary matching (`\b`) to eliminate non-compliant or out-of-scope roles at **0 token cost** before invoking the LLM.
+* **Structured AI Evaluation:** Uses `google-genai` with `response_mime_type="application/json"` and `temperature=0.1` (`src/evaluator.py`) to enforce deterministic schema outputs (`score`, `visa_safe`, `constraints_ok`, `reason`, and tailored `cv_angle`).
 * **Public/Private Separation:** Public configuration (`config.example.yaml`) lives in version control, while sensitive credentials and candidate constraints are injected via `.env` locally or encrypted **GitHub Secrets** in CI/CD. Daily outputs are stored as private GitHub Actions Artifacts rather than committed to the public tree.
 
 ## Project Structure

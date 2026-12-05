@@ -26,14 +26,14 @@ def evaluate_job_with_gemini(job: dict, candidate_profile: str) -> dict:
 
     Strictly evaluate:
     1. UK Student Visa compliance: Is it a traditional PAYE employee contract with part-time or flexible shifts (no self-employment, freelance, B2B, or contractor roles)?
-    2. Physical health safety: Is it strictly desk-based, remote, or a low-impact academic/cultural venue role with zero heavy lifting or prolonged standing?
+    2. Work-setting fit: Is it desk-based, remote, or an academic/cultural venue role, with no manual handling or long on-your-feet shifts?
     3. Role alignment: How well does it match her background or target roles?
 
     Respond ONLY with a valid JSON object matching this exact schema:
     {{
       "score": <integer from 1 to 10>,
       "visa_safe": <boolean>,
-      "health_safe": <boolean>,
+      "constraints_ok": <boolean>,
       "reason": "<concise 2-line explanation in English>",
       "cv_angle": "<recommended CV focus: Tech/UX, Bilingual Support, or Academic/Cultural, plus 1 key bullet to highlight>"
     }}
