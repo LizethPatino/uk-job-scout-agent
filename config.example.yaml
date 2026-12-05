@@ -1,0 +1,31 @@
+search:
+  location: "London"
+  distance_miles: 15
+  results_to_take: 50
+  queries:
+    - "part time frontend developer"
+    - "part time backend developer"
+    - "part time UX designer"
+    - "part time spanish support"
+    - "exam invigilator"
+    - "visitor experience museum"
+
+hard_filters:
+
+  excluded_keywords:
+    - "self-employed"
+    - "self employed"
+    - "freelance"
+    - "contractor"
+    - "b2b"
+    - "ir35"
+    - "dbs required"
+    - "enhanced dbs"
+    - "warehouse"
+    - "heavy lifting"
+    - "driver"
+    - "delivery"
+    - "hgv"
+    - "nurse"
+    - "care worker"
+    - "full-time only"
