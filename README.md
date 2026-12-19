@@ -85,5 +85,5 @@ uk-job-scout-agent/
 
 To run daily at £0 cost without a local machine:
 1. Navigate to **Settings → Secrets and variables → Actions** in your repository.
-2. Add repository secrets: `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (free at developer.adzuna.com), `GEMINI_API_KEY`, `CANDIDATE_PROFILE_YAML`, and for the email digest `SMTP_USER` (your Gmail address), `SMTP_PASSWORD` (a Gmail app password, not your normal password) and optionally `EMAIL_TO`.
+2. Add repository secrets: `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (optional: Adzuna's free key is limited to 25 test calls and full access needs a card, so the source is off by default in `config.example.yaml`), `GEMINI_API_KEY`, `CANDIDATE_PROFILE_YAML`, and for the email digest `SMTP_USER` (your Gmail address), `SMTP_PASSWORD` (a Gmail app password, not your normal password) and optionally `EMAIL_TO`.
 3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC` (offers daily, companies on Mondays). The digest arrives by email.

@@ -14,7 +14,7 @@ search:
   # Ignore listings older than this (keeps each daily digest fresh).
   max_days_old: 14
   # Which job boards to query. A source without API keys is skipped with a warning.
-  sources: ["reed", "adzuna"]
+  sources: ["reed"]  # add "adzuna" only if you have a full-access key (it needs a card)
 
 # ── Mode 1: offers ────────────────────────────────────────────────────────────
 # Part-time listings (permanent, temporary and fixed-term are all fine:
