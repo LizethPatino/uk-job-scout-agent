@@ -2,9 +2,6 @@
   {
     "company": "Example Music App",
     "sector": "music",
-    "note": "",
-    "board": "lever",
-    "total_open_roles": 12,
     "roles": [
       {
         "title": "Frontend Engineer",
@@ -20,9 +17,6 @@
   {
     "company": "Example Creative Tool",
     "sector": "creative",
-    "note": "",
-    "board": null,
-    "total_open_roles": 0,
     "roles": []
   }
 ]

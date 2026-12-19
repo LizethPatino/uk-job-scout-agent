@@ -33,7 +33,7 @@ def test_temporary_contract_is_kept():
     assert ok
 
 
-def test_dedupe_across_boards():
+def test_dedupe_repeated_ads():
     unique = dedupe(JOBS)
     assert sum(1 for j in unique if j["title"] == "Part-time React Developer") == 1
 
@@ -41,9 +41,9 @@ def test_dedupe_across_boards():
 def test_drop_old():
     now = datetime(2027, 1, 20, tzinfo=timezone.utc)
     jobs = [
-        {"created": "01/01/2027"},             # Reed format, 19 days old
-        {"created": "2027-01-15T10:00:00Z"},   # Adzuna format, 5 days old
-        {"created": ""},                       # unknown date: kept
+        {"created": "01/01/2027"},  # 19 days old
+        {"created": "15/01/2027"},  # 5 days old
+        {"created": ""},            # unknown date: kept
     ]
     assert len(drop_old(jobs, 14, now)) == 2
 
@@ -94,21 +94,6 @@ def test_email_html_escapes_content():
     assert "<script>" not in html_body and "A&amp;B" in html_body
 
 
-def test_rss_parse_and_match():
-    from rss import _matches, parse_feed
-    xml_text = """<?xml version="1.0"?><rss><channel>
-      <item><title>Research Assistant (Part-time)</title><link>https://example.com/1</link>
-        <description>Queen Mary University of London, 0.5 FTE</description></item>
-      <item><title>Professor of Chemistry</title><link>https://example.com/2</link>
-        <description>University of Leeds</description></item>
-    </channel></rss>"""
-    items = parse_feed(xml_text, "feed")
-    assert len(items) == 2
-    kept = [j for j in items if _matches(j, ["part-time", "research assistant"], ["london"])]
-    assert [j["redirect_url"] for j in kept] == ["https://example.com/1"]
-
-
 def test_watchlist_none_is_not_fetched():
     from watchlist import fetch_board
-    assert fetch_board("", "none") == (None, [])
-    assert fetch_board("spotify", "none") == (None, [])
+    assert fetch_board("spotify", "none") == []

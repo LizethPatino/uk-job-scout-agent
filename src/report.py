@@ -11,13 +11,18 @@ def _salary(lo, hi) -> str:
     return f"£{(lo or hi):,.0f}"
 
 
+def _pt(role: dict) -> str:
+    """Flag roles whose ad mentions part-time: the best case for a student visa."""
+    return " (mentions part-time)" if role.get("part_time_hint") else ""
+
+
 def write_offers_report(shortlist: list[dict], path: Path, date_str: str) -> None:
     lines = [f"# Offers · {date_str}", "", f"{len(shortlist)} part-time roles passed the visa and fit checks.", ""]
     for job in shortlist:
         ev = job["ai_evaluation"]
         lines += [
             f"## {ev['score']}/10 · {job['title']} · {job['company']}",
-            f"- Where: {job['location']} · Salary: {_salary(job['salary_min'], job['salary_max'])} · Source: {job['source']}",
+            f"- Where: {job['location']} · Salary: {_salary(job['salary_min'], job['salary_max'])}",
             f"- Why: {ev.get('reason', '')}",
             f"- CV angle: {ev.get('cv_angle', '')}",
             f"- Apply: {job['redirect_url']}",
@@ -36,7 +41,7 @@ def write_companies_report(targets: list[dict], path: Path, date_str: str) -> No
     ]
     for c in targets:
         ev = c["ai_evaluation"]
-        roles = "; ".join(f"[{r['title']}]({r['url']})" for r in c["roles"][:3]) or "none matching (speculative message)"
+        roles = "; ".join(f"[{r['title']}]({r['url']}){_pt(r)}" for r in c["roles"][:3]) or "none matching (speculative message)"
         tag = " · ★ watchlist" if c.get("watched") else ""
         lines += [
             f"## {ev['score']}/10 · {c['company']}{tag}",
@@ -85,7 +90,7 @@ def build_email_html(offers: list[dict] | None, companies: list[dict] | None, da
             ev = c["ai_evaluation"]
             tag = " · ★ watchlist" if c.get("watched") else ""
             if c["roles"]:
-                roles = ", ".join(f"<a href='{_e(r['url'])}'>{_e(r['title'])}</a>" for r in c["roles"][:3])
+                roles = ", ".join(f"<a href='{_e(r['url'])}'>{_e(r['title'])}</a>{_pt(r)}" for r in c["roles"][:3])
             else:
                 roles = "No matching role open: speculative message"
             parts.append(

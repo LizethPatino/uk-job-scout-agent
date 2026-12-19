@@ -22,10 +22,9 @@ from dotenv import load_dotenv
 
 from companies import group_by_company, rank_companies
 from evaluator import MODEL_DEFAULT, evaluate_company_with_gemini, evaluate_job_with_gemini
-from fetcher import dedupe, drop_old, fetch_all
+from fetcher import dedupe, drop_old, fetch_reed_jobs
 from hard_filters import filter_jobs
 from notifier import send_email
-from rss import fetch_rss_jobs
 from report import build_email_html, write_companies_report, write_offers_report
 from watchlist import scan_watchlist
 
@@ -97,13 +96,7 @@ def _fixture_jobs(part_time_only: bool) -> list[dict]:
 
 def run_offers(config: dict, profile: str, dry_run: bool, out_dir: Path, date_str: str) -> list[dict]:
     search, offers, llm = config["search"], config["offers"], config.get("llm", {})
-    if dry_run:
-        raw = _fixture_jobs(True)
-    else:
-        raw = fetch_all(search["sources"], offers["queries"], search, True)
-        rss = config.get("rss") or {}
-        if rss.get("feeds"):
-            raw += fetch_rss_jobs(rss["feeds"], rss.get("include_keywords", []), rss.get("location_keywords", []))
+    raw = _fixture_jobs(True) if dry_run else fetch_reed_jobs(offers["queries"], search, part_time_only=True)
     jobs = dedupe(drop_old(raw, search.get("max_days_old", 14)))
     print(f"[offers] {len(raw)} raw -> {len(jobs)} fresh and unique")
 
@@ -131,7 +124,7 @@ def run_offers(config: dict, profile: str, dry_run: bool, out_dir: Path, date_st
 
 def run_companies(config: dict, profile: str, dry_run: bool, out_dir: Path, date_str: str) -> list[dict]:
     search, comp, llm = config["search"], config["companies"], config.get("llm", {})
-    raw = _fixture_jobs(False) if dry_run else fetch_all(search["sources"], comp["queries"], search, False)
+    raw = _fixture_jobs(False) if dry_run else fetch_reed_jobs(comp["queries"], search, part_time_only=False)
     jobs = dedupe(drop_old(raw, search.get("max_days_old", 14)))
     jobs = filter_jobs(jobs, config["hard_filters"]["excluded_keywords"])
     ranked = rank_companies(group_by_company(jobs, comp["agency_keywords"]), comp["sector_keywords"])

@@ -2,7 +2,7 @@
 
 Many startups publish vacancies through Greenhouse, Lever or Ashby. All three
 offer public, unauthenticated job-board APIs meant for exactly this use, so no
-scraping is involved. The board is detected automatically from a slug.
+scraping is involved.
 """
 
 import html
@@ -69,19 +69,15 @@ def _ashby(slug: str) -> list[dict] | None:
 BOARDS = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby}
 
 
-def fetch_board(slug: str, ats: str = "auto") -> tuple[str | None, list[dict]]:
-    """Return (board name, jobs). Tries every board when ats is 'auto'."""
-    if ats == "none" or not slug:
-        return None, []
-    order = list(BOARDS) if ats == "auto" else [ats]
-    for name in order:
-        try:
-            jobs = BOARDS[name](slug)
-        except (requests.RequestException, ValueError):
-            jobs = None
-        if jobs is not None:
-            return name, jobs
-    return None, []
+def fetch_board(slug: str, ats: str) -> list[dict] | None:
+    """Jobs on the company's board, or None if it could not be read.
+    ats "none" means the company has its own careers site: nothing is fetched."""
+    if ats == "none":
+        return []
+    try:
+        return BOARDS[ats](slug)
+    except (requests.RequestException, ValueError):
+        return None
 
 
 def relevant_roles(jobs: list[dict], role_keywords: list[str], location_keywords: list[str]) -> list[dict]:
@@ -103,14 +99,11 @@ def scan_watchlist(entries: list[dict], role_keywords: list[str], location_keywo
     """One result per watched company, with or without open roles."""
     results = []
     for entry in entries:
-        board, jobs = fetch_board(entry["slug"], entry.get("ats", "auto"))
-        roles = relevant_roles(jobs, role_keywords, location_keywords)
+        jobs = fetch_board(entry["slug"], entry["ats"])
+        roles = relevant_roles(jobs or [], role_keywords, location_keywords)
         results.append({
             "company": entry["name"],
             "sector": entry.get("sector", ""),
-            "note": entry.get("note", ""),
-            "board": board,
-            "total_open_roles": len(jobs),
             "roles": [
                 {
                     "title": r["title"],
@@ -124,9 +117,11 @@ def scan_watchlist(entries: list[dict], role_keywords: list[str], location_keywo
                 for r in roles
             ],
         })
-        if entry.get("ats") == "none":
+        if entry["ats"] == "none":
             status = "own careers site: speculative only"
+        elif jobs is None:
+            status = f"{entry['ats']} board not found: check the slug"
         else:
-            status = f"{board}: {len(jobs)} open, {len(roles)} relevant" if board else "no public board found"
+            status = f"{len(jobs)} open, {len(roles)} relevant"
         print(f"[watchlist] {entry['name']}: {status}")
     return results

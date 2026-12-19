@@ -2,7 +2,7 @@
 #
 # slug: the company's name on its job board (e.g. jobs.lever.co/<slug>,
 #       boards.greenhouse.io/<slug>, jobs.ashbyhq.com/<slug>).
-# ats:  greenhouse | lever | ashby | auto (tries all three) | none.
+# ats:  greenhouse | lever | ashby | none.
 #       "none" = the company uses its own careers site: it is not fetched, but it
 #       still gets a fit score and, if it fits, a draft speculative message.
 #
