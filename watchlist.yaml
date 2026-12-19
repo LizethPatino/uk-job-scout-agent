@@ -2,9 +2,12 @@
 #
 # slug: the company's name on its job board (e.g. jobs.lever.co/<slug>,
 #       boards.greenhouse.io/<slug>, jobs.ashbyhq.com/<slug>).
-# ats:  "auto" tries Greenhouse, Lever and Ashby in turn. The run log says which
-#       board was found ("no public board found" means the slug is wrong or the
-#       company uses its own careers site: check it by hand and fix the slug).
+# ats:  greenhouse | lever | ashby | auto (tries all three) | none.
+#       "none" = the company uses its own careers site: it is not fetched, but it
+#       still gets a fit score and, if it fits, a draft speculative message.
+#
+# The boards below were checked on 19 Dec 2026: each one answered and listed
+# London, UK or remote roles at that time.
 #
 # Companies with no matching role still get a fit score and, if they fit,
 # a draft speculative message: those are where a part-time role can be created.
@@ -28,27 +31,80 @@ settings:
   location_keywords: ["london", "united kingdom", "uk", "remote", "part-time", "part time"]
 
 companies:
-  # Dream companies (large: part-time is rare, but worth watching)
-  - {name: "Spotify", slug: "spotify", ats: "auto", sector: "music"}
-  - {name: "Monzo", slug: "monzo", ats: "auto", sector: "fintech"}
-  - {name: "Pinterest", slug: "pinterest", ats: "auto", sector: "creative"}
-  - {name: "Canva", slug: "canva", ats: "auto", sector: "creative"}
-  - {name: "Figma", slug: "figma", ats: "auto", sector: "creative"}
-  - {name: "Ableton", slug: "ableton", ats: "auto", sector: "music", note: "Based in Berlin"}
-  # Payments and fintech (checkout and payments experience)
-  - {name: "GoCardless", slug: "gocardless", ats: "auto", sector: "payments"}
-  - {name: "Checkout.com", slug: "checkoutcom", ats: "auto", sector: "payments"}
-  - {name: "TrueLayer", slug: "truelayer", ats: "auto", sector: "payments"}
-  - {name: "Primer", slug: "primer", ats: "auto", sector: "payments"}
-  - {name: "Paddle", slug: "paddle", ats: "auto", sector: "payments"}
-  - {name: "Cleo", slug: "cleo", ats: "auto", sector: "fintech"}
-  # AI, creative and audio
-  - {name: "Synthesia", slug: "synthesia", ats: "auto", sector: "ai"}
-  - {name: "ElevenLabs", slug: "elevenlabs", ats: "auto", sector: "ai audio"}
-  - {name: "Miro", slug: "miro", ats: "auto", sector: "creative"}
-  # Health
-  - {name: "Cera", slug: "cera", ats: "auto", sector: "healthtech"}
-  - {name: "Numan", slug: "numan", ats: "auto", sector: "healthtech"}
-  - {name: "Thriva", slug: "thriva", ats: "auto", sector: "healthtech"}
-  # Education
-  - {name: "Multiverse", slug: "multiverse", ats: "auto", sector: "edtech"}
+  # ── Verified job boards ──
+  # ai
+  - {name: "Faculty", slug: "faculty", ats: "ashby", sector: "ai"}
+  - {name: "Granola", slug: "granola", ats: "ashby", sector: "ai"}
+  - {name: "Hex", slug: "hex", ats: "ashby", sector: "ai"}
+  - {name: "PolyAI", slug: "polyai", ats: "greenhouse", sector: "ai"}
+  - {name: "Stability AI", slug: "stabilityai", ats: "greenhouse", sector: "ai"}
+  - {name: "Synthesia", slug: "synthesia", ats: "ashby", sector: "ai"}
+  - {name: "Wayve", slug: "wayve", ats: "ashby", sector: "ai"}
+  # ai audio
+  - {name: "ElevenLabs", slug: "elevenlabs", ats: "ashby", sector: "ai audio"}
+  # creative
+  - {name: "Figma", slug: "figma", ats: "greenhouse", sector: "creative"}
+  - {name: "Pinterest", slug: "pinterest", ats: "greenhouse", sector: "creative"}
+  - {name: "Typeform", slug: "typeform", ats: "greenhouse", sector: "creative"}
+  # e-commerce
+  - {name: "Moonpig", slug: "moonpig", ats: "lever", sector: "e-commerce"}
+  # edtech
+  - {name: "Multiverse", slug: "multiverse", ats: "ashby", sector: "edtech"}
+  # fintech
+  - {name: "Cleo", slug: "cleo", ats: "greenhouse", sector: "fintech"}
+  - {name: "ComplyAdvantage", slug: "complyadvantage", ats: "greenhouse", sector: "fintech"}
+  - {name: "Freetrade", slug: "freetrade", ats: "ashby", sector: "fintech"}
+  - {name: "Griffin", slug: "griffin", ats: "ashby", sector: "fintech"}
+  - {name: "Moneybox", slug: "moneybox", ats: "ashby", sector: "fintech"}
+  - {name: "Monzo", slug: "monzo", ats: "greenhouse", sector: "fintech"}
+  - {name: "Pleo", slug: "pleo", ats: "ashby", sector: "fintech"}
+  - {name: "Tide", slug: "tide", ats: "greenhouse", sector: "fintech"}
+  - {name: "Zopa", slug: "zopa", ats: "lever", sector: "fintech"}
+  # healthtech
+  - {name: "Accurx", slug: "accurx", ats: "ashby", sector: "healthtech"}
+  - {name: "Birdie", slug: "birdie", ats: "ashby", sector: "healthtech"}
+  - {name: "Juno", slug: "juno", ats: "greenhouse", sector: "healthtech"}
+  # insurtech
+  - {name: "Marshmallow", slug: "marshmallow", ats: "ashby", sector: "insurtech"}
+  - {name: "Zego", slug: "zego", ats: "ashby", sector: "insurtech"}
+  # marketplace
+  - {name: "Deliveroo", slug: "deliveroo", ats: "greenhouse", sector: "marketplace"}
+  - {name: "Motorway", slug: "motorway", ats: "ashby", sector: "marketplace"}
+  # music
+  - {name: "Musixmatch", slug: "musixmatch", ats: "lever", sector: "music"}
+  - {name: "Splice", slug: "splice", ats: "greenhouse", sector: "music"}
+  # payments
+  - {name: "Airwallex", slug: "airwallex", ats: "ashby", sector: "payments"}
+  - {name: "Ebury", slug: "ebury", ats: "greenhouse", sector: "payments"}
+  - {name: "Form3", slug: "form3", ats: "greenhouse", sector: "payments"}
+  - {name: "GoCardless", slug: "gocardless", ats: "greenhouse", sector: "payments"}
+  - {name: "Modulr", slug: "modulrfinance", ats: "greenhouse", sector: "payments"}
+  - {name: "Paddle", slug: "paddle", ats: "ashby", sector: "payments"}
+  - {name: "SumUp", slug: "sumup", ats: "greenhouse", sector: "payments"}
+  # saas
+  - {name: "Attio", slug: "attio", ats: "ashby", sector: "saas"}
+  - {name: "Beamery", slug: "beamery", ats: "ashby", sector: "saas"}
+  - {name: "Incident.io", slug: "incident", ats: "ashby", sector: "saas"}
+  - {name: "Intercom", slug: "intercom", ats: "greenhouse", sector: "saas"}
+  - {name: "Snyk", slug: "snyk", ats: "ashby", sector: "saas"}
+  # travel
+  - {name: "Trainline", slug: "trainline", ats: "ashby", sector: "travel"}
+  # ── Own careers site (not fetched): speculative messages only ──
+  - {name: "Spotify", slug: "", ats: "none", sector: "music"}
+  - {name: "Canva", slug: "", ats: "none", sector: "creative"}
+  - {name: "Ableton", slug: "", ats: "none", sector: "music"}
+  - {name: "SoundCloud", slug: "", ats: "none", sector: "music"}
+  - {name: "DICE", slug: "", ats: "none", sector: "music"}
+  - {name: "Epidemic Sound", slug: "", ats: "none", sector: "music"}
+  - {name: "Mixcloud", slug: "", ats: "none", sector: "music"}
+  - {name: "Checkout.com", slug: "", ats: "none", sector: "payments"}
+  - {name: "Revolut", slug: "", ats: "none", sector: "fintech"}
+  - {name: "Starling Bank", slug: "", ats: "none", sector: "fintech"}
+  - {name: "TrueLayer", slug: "", ats: "none", sector: "payments"}
+  - {name: "Wise", slug: "", ats: "none", sector: "payments"}
+  - {name: "Thriva", slug: "", ats: "none", sector: "healthtech"}
+  - {name: "Numan", slug: "", ats: "none", sector: "healthtech"}
+  - {name: "Cera", slug: "", ats: "none", sector: "healthtech"}
+  - {name: "Framer", slug: "", ats: "none", sector: "creative"}
+  - {name: "Lyst", slug: "", ats: "none", sector: "e-commerce"}
+  - {name: "Depop", slug: "", ats: "none", sector: "e-commerce"}

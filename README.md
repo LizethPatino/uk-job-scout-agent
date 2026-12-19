@@ -22,6 +22,7 @@ Most part-time developer roles are never advertised. A company advertising a ful
 * **Structured AI Evaluation:** Uses `google-genai` with `response_mime_type="application/json"` and `temperature=0.1` (`src/evaluator.py`) to enforce deterministic schema outputs (`score`, `visa_safe`, `constraints_ok`, `reason`, and tailored `cv_angle`).
 * **Visa-aware, not contract-blind:** permanent, temporary and fixed-term roles are all PAYE employment, so the agent no longer restricts searches to permanent roles. Self-employed, freelance and contractor roles are removed by the hard filters and double-checked by the LLM.
 * **Watchlist via official job-board APIs:** `watchlist.yaml` lists companies to follow. Their vacancies are read from the public Greenhouse, Lever and Ashby job-board APIs (board detected automatically); no scraping of sites whose terms forbid it.
+* **University jobs via RSS:** optional jobs.ac.uk feeds (UK universities, QMUL included) filtered by keywords and location at 0 tokens.
 * **Grounded drafts:** the outreach prompt may only use facts from the candidate profile, and every draft is reviewed by a human before it is sent.
 * **Public/Private Separation:** Public configuration (`config.example.yaml`) lives in version control, while sensitive credentials and candidate constraints are injected via `.env` locally or encrypted **GitHub Secrets** in CI/CD. Results are emailed to the candidate and never uploaded as Actions artifacts, because artifacts and logs of a public repository are visible to others; the logs only print counts.
 
@@ -36,6 +37,7 @@ uk-job-scout-agent/
 │   ├── hard_filters.py      # Deterministic regex exclusion filter
 │   ├── companies.py         # Group ads by employer, drop agencies, sector pre-rank
 │   ├── watchlist.py         # Greenhouse / Lever / Ashby job-board APIs
+│   ├── rss.py               # RSS feeds (jobs.ac.uk)
 │   ├── report.py            # Markdown digests + HTML email
 │   ├── notifier.py          # Email delivery (SMTP)
 │   ├── evaluator.py         # Gemini rubrics: job fit and company fit + draft pitch

@@ -25,6 +25,7 @@ from evaluator import MODEL_DEFAULT, evaluate_company_with_gemini, evaluate_job_
 from fetcher import dedupe, drop_old, fetch_all
 from hard_filters import filter_jobs
 from notifier import send_email
+from rss import fetch_rss_jobs
 from report import build_email_html, write_companies_report, write_offers_report
 from watchlist import scan_watchlist
 
@@ -96,7 +97,13 @@ def _fixture_jobs(part_time_only: bool) -> list[dict]:
 
 def run_offers(config: dict, profile: str, dry_run: bool, out_dir: Path, date_str: str) -> list[dict]:
     search, offers, llm = config["search"], config["offers"], config.get("llm", {})
-    raw = _fixture_jobs(True) if dry_run else fetch_all(search["sources"], offers["queries"], search, True)
+    if dry_run:
+        raw = _fixture_jobs(True)
+    else:
+        raw = fetch_all(search["sources"], offers["queries"], search, True)
+        rss = config.get("rss") or {}
+        if rss.get("feeds"):
+            raw += fetch_rss_jobs(rss["feeds"], rss.get("include_keywords", []), rss.get("location_keywords", []))
     jobs = dedupe(drop_old(raw, search.get("max_days_old", 14)))
     print(f"[offers] {len(raw)} raw -> {len(jobs)} fresh and unique")
 

@@ -92,3 +92,23 @@ def test_email_html_escapes_content():
                "redirect_url": "https://x", "ai_evaluation": {"score": 8, "reason": "r", "cv_angle": "c"}}]
     html_body = build_email_html(offers, [], "2027-01-01")
     assert "<script>" not in html_body and "A&amp;B" in html_body
+
+
+def test_rss_parse_and_match():
+    from rss import _matches, parse_feed
+    xml_text = """<?xml version="1.0"?><rss><channel>
+      <item><title>Research Assistant (Part-time)</title><link>https://example.com/1</link>
+        <description>Queen Mary University of London, 0.5 FTE</description></item>
+      <item><title>Professor of Chemistry</title><link>https://example.com/2</link>
+        <description>University of Leeds</description></item>
+    </channel></rss>"""
+    items = parse_feed(xml_text, "feed")
+    assert len(items) == 2
+    kept = [j for j in items if _matches(j, ["part-time", "research assistant"], ["london"])]
+    assert [j["redirect_url"] for j in kept] == ["https://example.com/1"]
+
+
+def test_watchlist_none_is_not_fetched():
+    from watchlist import fetch_board
+    assert fetch_board("", "none") == (None, [])
+    assert fetch_board("spotify", "none") == (None, [])

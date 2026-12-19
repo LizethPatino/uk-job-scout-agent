@@ -5,7 +5,7 @@ llm:
   model: "gemini-3.5-flash-lite"
   # Hard cap on LLM calls per run, to stay inside the free tier.
   max_offer_evaluations: 25
-  max_company_evaluations: 15
+  max_company_evaluations: 25
 
 search:
   location: "London"
@@ -44,6 +44,17 @@ offers:
     - "research assistant part time"
     - "digital assistant university"
     - "exam invigilator"
+
+# RSS feeds (offers mode). jobs.ac.uk lists UK university jobs, QMUL included.
+# Paste feed links here: on jobs.ac.uk open the RSS feeds pages, right-click
+# "RSS Feed" → Copy link. Useful areas: Computer Sciences, Information
+# Management, Administrative, IT. Leave empty to skip.
+rss:
+  feeds: []
+  # Keep items that mention any of these (case-insensitive)...
+  include_keywords: ["part-time", "part time", "research assistant", "developer", "web", "digital", "ux", "student", "hourly", "casual", "0.2 fte", "0.4 fte", "0.5 fte"]
+  # ...and any of these locations.
+  location_keywords: ["london", "queen mary", "remote"]
 
 # ── Mode 2: companies ─────────────────────────────────────────────────────────
 # Companies that are hiring engineers right now (often full-time) are the best

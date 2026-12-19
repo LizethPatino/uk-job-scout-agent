@@ -71,6 +71,8 @@ BOARDS = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby}
 
 def fetch_board(slug: str, ats: str = "auto") -> tuple[str | None, list[dict]]:
     """Return (board name, jobs). Tries every board when ats is 'auto'."""
+    if ats == "none" or not slug:
+        return None, []
     order = list(BOARDS) if ats == "auto" else [ats]
     for name in order:
         try:
@@ -122,6 +124,9 @@ def scan_watchlist(entries: list[dict], role_keywords: list[str], location_keywo
                 for r in roles
             ],
         })
-        status = f"{board}: {len(jobs)} open, {len(roles)} relevant" if board else "no public board found"
+        if entry.get("ats") == "none":
+            status = "own careers site: speculative only"
+        else:
+            status = f"{board}: {len(jobs)} open, {len(roles)} relevant" if board else "no public board found"
         print(f"[watchlist] {entry['name']}: {status}")
     return results
