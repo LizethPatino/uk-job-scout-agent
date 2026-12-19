@@ -1,0 +1,22 @@
+[
+  {
+    "company": "Example Music App",
+    "sector": "music",
+    "roles": [
+      {
+        "title": "Frontend Engineer",
+        "location": "London",
+        "salary_min": null,
+        "salary_max": null,
+        "url": "https://example.com/lever/1",
+        "description": "React and TypeScript.",
+        "part_time_hint": false
+      }
+    ]
+  },
+  {
+    "company": "Example Creative Tool",
+    "sector": "creative",
+    "roles": []
+  }
+]

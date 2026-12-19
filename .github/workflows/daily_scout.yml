@@ -2,10 +2,15 @@ name: Daily UK Job Scout
 
 on:
   schedule:
-    # Corre todos los días a las 08:00 UTC (hora de invierno en Londres)
+    # Offers every day at 08:00 UTC; on Mondays the companies list runs as well.
     - cron: '0 8 * * *'
-  # Permite ejecutarlo manualmente desde un botón en GitHub cuando quieras probar
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What to run'
+        type: choice
+        options: [all, offers, companies]
+        default: all
 
 jobs:
   scout:
@@ -25,17 +30,28 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 4. Run Job Scout Agent
+      - name: 4. Run tests
+        run: python -m pytest -q tests
+
+      - name: 5. Pick mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "$(date -u +%u)" = "1" ]; then
+            echo "mode=all" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=offers" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 6. Run Job Scout Agent
         env:
           REED_API_KEY: ${{ secrets.REED_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CANDIDATE_PROFILE_YAML: ${{ secrets.CANDIDATE_PROFILE_YAML }}
-        run: python src/main.py
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python src/main.py --mode ${{ steps.mode.outputs.mode }}
 
-      - name: 5. Upload daily matches artifact
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: uk-job-matches
-          path: output/*.json
-          retention-days: 7
+      # Results are emailed, not uploaded: artifacts and logs of a public repo are not private.

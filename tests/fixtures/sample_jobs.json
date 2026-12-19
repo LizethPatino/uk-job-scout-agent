@@ -1,0 +1,98 @@
+[
+  {
+    "id": "1",
+    "title": "Part-time React Developer",
+    "company": "Example Payments Ltd",
+    "location": "London",
+    "salary_min": 15,
+    "salary_max": 22,
+    "description": "Fintech startup building checkout flows. 20 hours a week, PAYE.",
+    "redirect_url": "https://example.com/reed/1",
+    "created": "",
+    "part_time": true
+  },
+  {
+    "id": "1",
+    "title": "Part-time React Developer",
+    "company": "Example Payments Ltd",
+    "location": "London",
+    "salary_min": 15,
+    "salary_max": 22,
+    "description": "Fintech startup building checkout flows. 20 hours a week, PAYE.",
+    "redirect_url": "https://example.com/reed/1",
+    "created": "",
+    "part_time": true
+  },
+  {
+    "id": "3",
+    "title": "Frontend Developer (Freelance)",
+    "company": "Studio X",
+    "location": "London",
+    "salary_min": null,
+    "salary_max": null,
+    "description": "Freelance day rate, outside IR35.",
+    "redirect_url": "https://example.com/reed/3",
+    "created": "",
+    "part_time": true
+  },
+  {
+    "id": "4",
+    "title": "Spanish Speaking Customer Support (Part-time)",
+    "company": "Example Travel Tech",
+    "location": "London",
+    "salary_min": 12.5,
+    "salary_max": 13,
+    "description": "Desk-based support for Spanish-speaking customers, temporary contract.",
+    "redirect_url": "https://example.com/reed/4",
+    "created": "",
+    "part_time": true
+  },
+  {
+    "id": "5",
+    "title": "Warehouse Operative",
+    "company": "Example Logistics",
+    "location": "London",
+    "salary_min": null,
+    "salary_max": null,
+    "description": "Warehouse shifts with heavy lifting.",
+    "redirect_url": "https://example.com/reed/5",
+    "created": "",
+    "part_time": true
+  },
+  {
+    "id": "6",
+    "title": "Senior Frontend Engineer",
+    "company": "Example Music App",
+    "location": "London",
+    "salary_min": 60000,
+    "salary_max": 75000,
+    "description": "Music streaming product, React and TypeScript, continuous delivery.",
+    "redirect_url": "https://example.com/reed/6",
+    "created": "",
+    "part_time": false
+  },
+  {
+    "id": "7",
+    "title": "React Developer",
+    "company": "Acme Recruitment",
+    "location": "London",
+    "salary_min": 50000,
+    "salary_max": 60000,
+    "description": "Our client, a fintech, is hiring.",
+    "redirect_url": "https://example.com/reed/7",
+    "created": "",
+    "part_time": false
+  },
+  {
+    "id": "8",
+    "title": "Full Stack Engineer",
+    "company": "Example Health",
+    "location": "London",
+    "salary_min": 55000,
+    "salary_max": 70000,
+    "description": "Healthtech platform for pharmacies. Node.js and React.",
+    "redirect_url": "https://example.com/reed/8",
+    "created": "",
+    "part_time": false
+  }
+]
