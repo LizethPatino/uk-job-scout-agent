@@ -1,28 +1,32 @@
 import json
 import os
+import time
 
 MODEL_DEFAULT = "gemini-3.5-flash-lite"
+# Waits between attempts when Gemini is overloaded (503) or rate-limited (429).
+RETRY_WAITS_SECONDS = (10, 30, 90)
 
 
 def _ask_gemini(prompt: str, model: str) -> dict:
     # Imported here so the dry run and the tests work without the SDK installed.
     from google import genai
-    from google.genai import types
+    from google.genai import errors, types
 
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("Missing GEMINI_API_KEY in environment variables.")
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.1,
-        ),
-    )
-    return json.loads(response.text)
+    config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.1)
+    for wait in (*RETRY_WAITS_SECONDS, None):
+        try:
+            response = client.models.generate_content(model=model, contents=prompt, config=config)
+            return json.loads(response.text)
+        except errors.APIError as exc:
+            if wait is None or exc.code not in (429, 503):
+                raise
+            print(f"[gemini] {exc.code}, retrying in {wait}s")
+            time.sleep(wait)
 
 
 def evaluate_job_with_gemini(job: dict, candidate_profile: str, model: str = MODEL_DEFAULT) -> dict:

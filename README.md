@@ -30,7 +30,7 @@ Most part-time developer roles are never advertised. A company advertising a ful
 ```text
 uk-job-scout-agent/
 ├── .github/workflows/
-│   └── daily_scout.yml      # Daily cron (08:00 UTC) + manual trigger with mode choice
+│   └── daily_scout.yml      # Morning triggers + UK-time gate with retries; manual trigger with mode choice
 ├── src/
 │   ├── fetcher.py           # Reed client, dedupe, freshness filter
 │   ├── hard_filters.py      # Deterministic regex exclusion filter
@@ -86,4 +86,5 @@ uk-job-scout-agent/
 To run daily at £0 cost without a local machine:
 1. Navigate to **Settings → Secrets and variables → Actions** in your repository.
 2. Add repository secrets: `REED_API_KEY`, `GEMINI_API_KEY`, `CANDIDATE_PROFILE_YAML`, and for the email digest `SMTP_USER` (your Gmail address), `SMTP_PASSWORD` (a Gmail app password, not your normal password) and optionally `EMAIL_TO`.
-3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC` (offers daily, companies on Mondays). The digest arrives by email.
+3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run on its own every morning (offers daily, companies on Mondays). The digest arrives by email.
+4. **Schedule and retries:** GitHub runs cron in UTC and often starts scheduled runs late, so the workflow has hourly triggers from 05:17 to 12:17 UTC and a `gate` job that lets through only the first one past 07:00 London time (it follows the clocks changing). If that run fails, for example because Gemini is overloaded, the next trigger retries; after a successful run the rest of the day is skipped. Gemini calls also retry on 429/503 with backoff, and a run where more than half of the evaluations fail stops without emailing so that a later trigger can retry.
