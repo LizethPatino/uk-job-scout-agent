@@ -97,3 +97,32 @@ def test_email_html_escapes_content():
 def test_watchlist_none_is_not_fetched():
     from watchlist import fetch_board
     assert fetch_board("spotify", "none") == []
+
+
+def test_gemini_retries_on_503(monkeypatch):
+    import evaluator
+    from google import genai
+    from google.genai import errors
+
+    calls = {"n": 0}
+
+    class FakeModels:
+        def generate_content(self, **_kwargs):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise errors.ServerError(503, {"error": {"code": 503, "message": "busy", "status": "UNAVAILABLE"}}, None)
+            return type("R", (), {"text": '{"score": 8}'})()
+
+    monkeypatch.setattr(genai, "Client", lambda api_key: type("C", (), {"models": FakeModels()})())
+    monkeypatch.setattr(evaluator, "RETRY_WAITS_SECONDS", (0, 0, 0))
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    assert evaluator._ask_gemini("prompt", "model") == {"score": 8}
+    assert calls["n"] == 3
+
+
+def test_too_many_failures_stops_the_run():
+    import pytest
+    from main import TooManyFailures, check_failures
+    check_failures("offers", 1, 4)  # a few failures are tolerated
+    with pytest.raises(TooManyFailures):
+        check_failures("offers", 3, 4)

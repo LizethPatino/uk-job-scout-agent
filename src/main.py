@@ -92,6 +92,16 @@ def _fixture_jobs(part_time_only: bool) -> list[dict]:
     return [j for j in jobs if j.get("part_time", True) or not part_time_only]
 
 
+class TooManyFailures(RuntimeError):
+    """Raised so the scheduled workflow marks the run as failed and retries later."""
+
+
+def check_failures(mode: str, failures: int, attempted: int) -> None:
+    # A digest built from less than half of the evaluations is not worth sending.
+    if attempted and failures * 2 > attempted:
+        raise TooManyFailures(f"[{mode}] {failures} of {attempted} evaluations failed; no email sent, the next scheduled run will retry.")
+
+
 # ── Modes ─────────────────────────────────────────────────────────────────────
 
 def run_offers(config: dict, profile: str, dry_run: bool, out_dir: Path, date_str: str) -> list[dict]:
@@ -106,15 +116,19 @@ def run_offers(config: dict, profile: str, dry_run: bool, out_dir: Path, date_st
     evaluate = _stub_job_verdict if dry_run else evaluate_job_with_gemini
     model = llm.get("model", MODEL_DEFAULT)
     shortlist = []
-    for job in jobs[: llm.get("max_offer_evaluations", 25)]:
+    batch = jobs[: llm.get("max_offer_evaluations", 25)]
+    failures = 0
+    for job in batch:
         try:
             verdict = evaluate(job, profile, model)
         except Exception as exc:  # one bad LLM answer should not kill the run
             print(f"[warn] evaluation failed for {job['id']}: {exc}")
+            failures += 1
             continue
         if verdict.get("visa_safe") and verdict.get("constraints_ok") and verdict.get("score", 0) >= offers.get("min_score", 7):
             shortlist.append({**job, "ai_evaluation": verdict})
     shortlist.sort(key=lambda x: x["ai_evaluation"]["score"], reverse=True)
+    check_failures("offers", failures, len(batch))
 
     (out_dir / f"offers_{date_str}.json").write_text(json.dumps(shortlist, indent=2, ensure_ascii=False), encoding="utf-8")
     write_offers_report(shortlist, out_dir / f"offers_{date_str}.md", date_str)
@@ -141,15 +155,19 @@ def run_companies(config: dict, profile: str, dry_run: bool, out_dir: Path, date
     evaluate = _stub_company_verdict if dry_run else evaluate_company_with_gemini
     model = llm.get("model", MODEL_DEFAULT)
     targets = []
-    for company in ranked[: llm.get("max_company_evaluations", 15)]:
+    batch = ranked[: llm.get("max_company_evaluations", 25)]
+    failures = 0
+    for company in batch:
         try:
             verdict = evaluate(company, profile, model)
         except Exception as exc:
             print(f"[warn] evaluation failed for {company['company']}: {exc}")
+            failures += 1
             continue
         if verdict.get("score", 0) >= comp.get("min_score", 7):
             targets.append({**company, "ai_evaluation": verdict})
     targets.sort(key=lambda c: c["ai_evaluation"]["score"], reverse=True)
+    check_failures("companies", failures, len(batch))
 
     (out_dir / f"companies_{date_str}.json").write_text(json.dumps(targets, indent=2, ensure_ascii=False), encoding="utf-8")
     write_companies_report(targets, out_dir / f"companies_{date_str}.md", date_str)
