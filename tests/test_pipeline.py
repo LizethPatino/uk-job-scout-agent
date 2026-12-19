@@ -60,3 +60,35 @@ def test_sector_ranking_prefers_target_sectors():
     ranked = rank_companies(companies, CONFIG["companies"]["sector_keywords"])
     assert ranked[0]["sector_score"] >= ranked[-1]["sector_score"]
     assert ranked[0]["sector_score"] > 0
+
+
+def test_watchlist_relevant_roles():
+    from watchlist import relevant_roles
+    jobs = [
+        {"title": "Senior Frontend Engineer", "location": "London, UK", "url": "u1", "description": "React"},
+        {"title": "Account Executive", "location": "London", "url": "u2", "description": "Sales"},
+        {"title": "Full Stack Engineer", "location": "New York", "url": "u3", "description": "Node"},
+        {"title": "Product Engineer", "location": "Remote", "commitment": "Part-time", "url": "u4", "description": ""},
+    ]
+    roles = relevant_roles(jobs, ["frontend", "full stack", "product engineer"], ["london", "uk", "remote"])
+    assert [r["url"] for r in roles] == ["u1", "u4"]
+    assert roles[1]["part_time_hint"]
+
+
+def test_merge_orders_watchlist_with_roles_first():
+    from main import merge_with_watchlist
+    ranked = [{"company": "From Ads", "roles": [{}]}, {"company": "Watched With Roles", "roles": [{}]}]
+    watched = [
+        {"company": "Watched No Roles", "roles": []},
+        {"company": "Watched With Roles", "roles": [{"title": "x"}]},
+    ]
+    merged = [c["company"] for c in merge_with_watchlist(ranked, watched)]
+    assert merged == ["Watched With Roles", "From Ads", "Watched No Roles"]
+
+
+def test_email_html_escapes_content():
+    from report import build_email_html
+    offers = [{"title": "<script>", "company": "A&B", "location": "London", "salary_min": None, "salary_max": None,
+               "redirect_url": "https://x", "ai_evaluation": {"score": 8, "reason": "r", "cv_angle": "c"}}]
+    html_body = build_email_html(offers, [], "2027-01-01")
+    assert "<script>" not in html_body and "A&amp;B" in html_body

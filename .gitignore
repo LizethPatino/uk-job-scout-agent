@@ -225,4 +225,4 @@ __marimo__/
 #other stuff
 profile.private.yaml
 output/
-__pycache__/
+__pycache__/watchlist.private.yaml

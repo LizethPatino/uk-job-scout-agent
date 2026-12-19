@@ -7,7 +7,8 @@ Usage:
   python src/main.py --mode offers
   python src/main.py --mode companies
   python src/main.py --mode all
-  python src/main.py --mode all --dry-run   # sample data, no API keys, no LLM calls
+  python src/main.py --mode all --dry-run   # sample data, no API keys, no LLM calls, no email
+  python src/main.py --mode all --no-email  # real run, digest only in output/
 """
 
 import argparse
@@ -23,17 +24,30 @@ from companies import group_by_company, rank_companies
 from evaluator import MODEL_DEFAULT, evaluate_company_with_gemini, evaluate_job_with_gemini
 from fetcher import dedupe, drop_old, fetch_all
 from hard_filters import filter_jobs
-from report import write_companies_report, write_offers_report
+from notifier import send_email
+from report import build_email_html, write_companies_report, write_offers_report
+from watchlist import scan_watchlist
 
 load_dotenv()
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "sample_jobs.json"
+WATCHLIST_FIXTURE = ROOT / "tests" / "fixtures" / "sample_watchlist.json"
 
 
 def load_config() -> dict:
     with open(ROOT / "config.example.yaml", "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def load_watchlist() -> dict:
+    """watchlist.private.yaml (git-ignored) wins over the public watchlist.yaml."""
+    for name in ("watchlist.private.yaml", "watchlist.yaml"):
+        path = ROOT / name
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
+                return yaml.safe_load(f) or {}
+    return {}
 
 
 def load_profile(dry_run: bool) -> str:
@@ -116,6 +130,14 @@ def run_companies(config: dict, profile: str, dry_run: bool, out_dir: Path, date
     ranked = rank_companies(group_by_company(jobs, comp["agency_keywords"]), comp["sector_keywords"])
     print(f"[companies] {len(jobs)} engineering ads -> {len(ranked)} direct employers")
 
+    watch = load_watchlist()
+    if dry_run:
+        watched = json.loads(WATCHLIST_FIXTURE.read_text(encoding="utf-8"))
+    else:
+        settings = watch.get("settings", {})
+        watched = scan_watchlist(watch.get("companies", []), settings.get("role_keywords", []), settings.get("location_keywords", []))
+    ranked = merge_with_watchlist(ranked, watched)
+
     evaluate = _stub_company_verdict if dry_run else evaluate_company_with_gemini
     model = llm.get("model", MODEL_DEFAULT)
     targets = []
@@ -135,10 +157,21 @@ def run_companies(config: dict, profile: str, dry_run: bool, out_dir: Path, date
     return targets
 
 
+def merge_with_watchlist(ranked: list[dict], watched: list[dict]) -> list[dict]:
+    """Order for evaluation: watched companies with a matching role, then companies
+    found through job ads, then watched companies with no matching role (speculative)."""
+    watched_names = {w["company"].lower() for w in watched}
+    from_ads = [c for c in ranked if c["company"].lower() not in watched_names]
+    with_roles = [{**w, "watched": True} for w in watched if w["roles"]]
+    without_roles = [{**w, "watched": True} for w in watched if not w["roles"]]
+    return with_roles + from_ads + without_roles
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="UK Job Scout Agent")
     parser.add_argument("--mode", choices=["offers", "companies", "all"], default="offers")
     parser.add_argument("--dry-run", action="store_true", help="Use sample data; no API keys or LLM calls.")
+    parser.add_argument("--no-email", action="store_true", help="Write the digest to output/ without emailing it.")
     args = parser.parse_args()
 
     config = load_config()
@@ -147,10 +180,29 @@ def main() -> None:
     out_dir.mkdir(exist_ok=True)
     date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
+    offers = companies = None
     if args.mode in ("offers", "all"):
-        run_offers(config, profile, args.dry_run, out_dir, date_str)
+        offers = run_offers(config, profile, args.dry_run, out_dir, date_str)
     if args.mode in ("companies", "all"):
-        run_companies(config, profile, args.dry_run, out_dir, date_str)
+        companies = run_companies(config, profile, args.dry_run, out_dir, date_str)
+
+    html_body = build_email_html(offers, companies, date_str)
+    (out_dir / f"digest_{date_str}.html").write_text(html_body, encoding="utf-8")
+    counts = []
+    if offers is not None:
+        counts.append(f"{len(offers)} offers")
+    if companies is not None:
+        counts.append(f"{len(companies)} companies")
+    subject = f"Job Scout · {date_str} · " + ", ".join(counts)
+    if args.dry_run or args.no_email:
+        print(f"[email] not sent ({'dry run' if args.dry_run else '--no-email'}); preview: output/digest_{date_str}.html")
+    else:
+        text_body = "\n\n".join(
+            f.read_text(encoding="utf-8")
+            for f in (out_dir / f"offers_{date_str}.md", out_dir / f"companies_{date_str}.md")
+            if f.exists()
+        )
+        send_email(subject, html_body, text_body)
 
 
 if __name__ == "__main__":

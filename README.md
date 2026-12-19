@@ -21,8 +21,9 @@ Most part-time developer roles are never advertised. A company advertising a ful
 * **Two-Stage Filtering (Cost & Token Optimization):** A deterministic regex gatekeeper (`src/hard_filters.py`) uses word-boundary matching (`\b`) to eliminate non-compliant or out-of-scope roles at **0 token cost** before invoking the LLM.
 * **Structured AI Evaluation:** Uses `google-genai` with `response_mime_type="application/json"` and `temperature=0.1` (`src/evaluator.py`) to enforce deterministic schema outputs (`score`, `visa_safe`, `constraints_ok`, `reason`, and tailored `cv_angle`).
 * **Visa-aware, not contract-blind:** permanent, temporary and fixed-term roles are all PAYE employment, so the agent no longer restricts searches to permanent roles. Self-employed, freelance and contractor roles are removed by the hard filters and double-checked by the LLM.
+* **Watchlist via official job-board APIs:** `watchlist.yaml` lists companies to follow. Their vacancies are read from the public Greenhouse, Lever and Ashby job-board APIs (board detected automatically); no scraping of sites whose terms forbid it.
 * **Grounded drafts:** the outreach prompt may only use facts from the candidate profile, and every draft is reviewed by a human before it is sent.
-* **Public/Private Separation:** Public configuration (`config.example.yaml`) lives in version control, while sensitive credentials and candidate constraints are injected via `.env` locally or encrypted **GitHub Secrets** in CI/CD. Daily outputs are stored as private GitHub Actions Artifacts rather than committed to the public tree.
+* **Public/Private Separation:** Public configuration (`config.example.yaml`) lives in version control, while sensitive credentials and candidate constraints are injected via `.env` locally or encrypted **GitHub Secrets** in CI/CD. Results are emailed to the candidate and never uploaded as Actions artifacts, because artifacts and logs of a public repository are visible to others; the logs only print counts.
 
 ## Project Structure
 
@@ -34,10 +35,13 @@ uk-job-scout-agent/
 │   ├── fetcher.py           # Reed + Adzuna clients, dedupe across boards, freshness filter
 │   ├── hard_filters.py      # Deterministic regex exclusion filter
 │   ├── companies.py         # Group ads by employer, drop agencies, sector pre-rank
-│   ├── report.py            # Markdown digests
+│   ├── watchlist.py         # Greenhouse / Lever / Ashby job-board APIs
+│   ├── report.py            # Markdown digests + HTML email
+│   ├── notifier.py          # Email delivery (SMTP)
 │   ├── evaluator.py         # Gemini rubrics: job fit and company fit + draft pitch
 │   └── main.py              # Pipeline orchestrator
 ├── tests/                   # pytest suite + sample data for --dry-run
+├── watchlist.yaml           # Companies to follow (edit freely)
 ├── config.example.yaml      # Public search parameters & exclusion keywords
 ├── requirements.txt         # Minimal dependencies (requests, google-genai, pyyaml, python-dotenv)
 └── .gitignore               # Protects .env, private YAML profiles, virtualenvs, and outputs
@@ -81,5 +85,5 @@ uk-job-scout-agent/
 
 To run daily at £0 cost without a local machine:
 1. Navigate to **Settings → Secrets and variables → Actions** in your repository.
-2. Add repository secrets: `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (free at developer.adzuna.com), `GEMINI_API_KEY`, and `CANDIDATE_PROFILE_YAML`.
-3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC` (offers daily, companies on Mondays). Download results from the run's **Artifacts** section (`uk-job-scout-results`).
+2. Add repository secrets: `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (free at developer.adzuna.com), `GEMINI_API_KEY`, `CANDIDATE_PROFILE_YAML`, and for the email digest `SMTP_USER` (your Gmail address), `SMTP_PASSWORD` (a Gmail app password, not your normal password) and optionally `EMAIL_TO`.
+3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC` (offers daily, companies on Mondays). The digest arrives by email.

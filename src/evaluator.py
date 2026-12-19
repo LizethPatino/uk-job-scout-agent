@@ -60,22 +60,26 @@ def evaluate_company_with_gemini(company: dict, candidate_profile: str, model: s
     roles = "\n".join(
         f"    - {r['title']} ({r['location']}): {r['description'][:600]}"
         for r in company["roles"][:3]
-    )
+    ) or "    (No matching open roles right now: this would be a speculative message.)"
+    sector = f"\n    SECTOR: {company['sector']}" if company.get("sector") else ""
     prompt = f"""
     You help an experienced software engineer find a part-time employee role in London.
-    The company below is advertising engineering roles (often full-time). Decide whether it is
-    worth pitching a part-time arrangement to them, and draft the first message.
+    The company below is either advertising engineering roles (often full-time) or is on her
+    watchlist of companies she admires. Decide whether it is worth pitching a part-time
+    arrangement to them, and draft the first message.
 
     CANDIDATE PROFILE & CONSTRAINTS:
     {candidate_profile}
 
-    COMPANY: {company['company']}
+    COMPANY: {company['company']}{sector}
     OPEN ROLES:
 {roles}
 
     Rules:
     - Score fit from 1 to 10: overlap between her real experience and their stack and domain,
       and how plausible a part-time (16-20 h/week) employee arrangement is for a company like this.
+      With no open roles, score on domain fit and plausibility only; the message then asks whether
+      they would consider part-time help with front-end or product work.
       Large corporates with rigid hiring, and roles that clearly need on-call or full-time presence, score low.
     - The message must only use facts that appear in the candidate profile. Never invent numbers,
       employers, projects or skills. If the profile has no fact for something, leave it out.

@@ -1,0 +1,54 @@
+# Companies to watch. Edit freely: add, remove or reorder.
+#
+# slug: the company's name on its job board (e.g. jobs.lever.co/<slug>,
+#       boards.greenhouse.io/<slug>, jobs.ashbyhq.com/<slug>).
+# ats:  "auto" tries Greenhouse, Lever and Ashby in turn. The run log says which
+#       board was found ("no public board found" means the slug is wrong or the
+#       company uses its own careers site: check it by hand and fix the slug).
+#
+# Companies with no matching role still get a fit score and, if they fit,
+# a draft speculative message: those are where a part-time role can be created.
+
+settings:
+  role_keywords:
+    - "frontend"
+    - "front-end"
+    - "front end"
+    - "react"
+    - "full stack"
+    - "full-stack"
+    - "fullstack"
+    - "software engineer"
+    - "product engineer"
+    - "design engineer"
+    - "ux engineer"
+    - "web developer"
+    - "creative technologist"
+    - "support engineer"
+  location_keywords: ["london", "united kingdom", "uk", "remote", "part-time", "part time"]
+
+companies:
+  # Dream companies (large: part-time is rare, but worth watching)
+  - {name: "Spotify", slug: "spotify", ats: "auto", sector: "music"}
+  - {name: "Monzo", slug: "monzo", ats: "auto", sector: "fintech"}
+  - {name: "Pinterest", slug: "pinterest", ats: "auto", sector: "creative"}
+  - {name: "Canva", slug: "canva", ats: "auto", sector: "creative"}
+  - {name: "Figma", slug: "figma", ats: "auto", sector: "creative"}
+  - {name: "Ableton", slug: "ableton", ats: "auto", sector: "music", note: "Based in Berlin"}
+  # Payments and fintech (checkout and payments experience)
+  - {name: "GoCardless", slug: "gocardless", ats: "auto", sector: "payments"}
+  - {name: "Checkout.com", slug: "checkoutcom", ats: "auto", sector: "payments"}
+  - {name: "TrueLayer", slug: "truelayer", ats: "auto", sector: "payments"}
+  - {name: "Primer", slug: "primer", ats: "auto", sector: "payments"}
+  - {name: "Paddle", slug: "paddle", ats: "auto", sector: "payments"}
+  - {name: "Cleo", slug: "cleo", ats: "auto", sector: "fintech"}
+  # AI, creative and audio
+  - {name: "Synthesia", slug: "synthesia", ats: "auto", sector: "ai"}
+  - {name: "ElevenLabs", slug: "elevenlabs", ats: "auto", sector: "ai audio"}
+  - {name: "Miro", slug: "miro", ats: "auto", sector: "creative"}
+  # Health
+  - {name: "Cera", slug: "cera", ats: "auto", sector: "healthtech"}
+  - {name: "Numan", slug: "numan", ats: "auto", sector: "healthtech"}
+  - {name: "Thriva", slug: "thriva", ats: "auto", sector: "healthtech"}
+  # Education
+  - {name: "Multiverse", slug: "multiverse", ats: "auto", sector: "edtech"}
