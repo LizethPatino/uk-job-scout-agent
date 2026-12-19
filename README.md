@@ -1,17 +1,27 @@
 # UK Job Scout Agent 🇬🇧🤖
 
-An automated, zero-cost AI job scouting pipeline built with Python, the Reed UK API, Gemini 3.5 Flash-Lite, and GitHub Actions. Designed to filter part-time UK roles against strict legal (UK Student Visa PAYE compliance) and work-setting constraints before scoring candidate fit.
+An automated, zero-cost AI job scouting pipeline built with Python, the Reed and Adzuna UK APIs, Gemini 3.5 Flash-Lite, and GitHub Actions. It runs in two modes: **offers** finds part-time listings, and **companies** finds employers hiring engineers right now and drafts a direct part-time pitch for each. Designed to filter part-time UK roles against strict legal (UK Student Visa PAYE compliance) and work-setting constraints before scoring candidate fit.
 
 ## Architecture
 
 ```text
-[Reed UK API] ──▶ [Deterministic Hard Filters] ──▶ [Gemini 3.5 Flash-Lite] ──▶ [Private Artifact JSON]
- (PAYE & PT)        (0-token Regex Gatekeeper)        (Structured JSON Rubric)      (GitHub Actions Daily)
+Mode 1 · offers
+[Reed + Adzuna] ─▶ [Dedupe + freshness] ─▶ [Regex hard filters] ─▶ [Gemini rubric] ─▶ offers_DATE.md / .json
+ (part-time only)    (0 tokens)               (0 tokens)              (visa, fit, score)
+
+Mode 2 · companies
+[Reed + Adzuna] ─▶ [Dedupe + filters] ─▶ [Group by employer, drop agencies] ─▶ [Sector pre-rank] ─▶ [Gemini fit + draft pitch] ─▶ companies_DATE.md / .json
+ (all engineering ads)                     (0 tokens)                          (0 tokens)
 ```
+
+### Why two modes
+Most part-time developer roles are never advertised. A company advertising a full-time React role already has the need and the budget, so it is a good target for a direct part-time proposal. The companies mode turns job ads into a ranked outreach list; the candidate reviews every draft and sends it herself.
 
 ### Key Engineering Decisions
 * **Two-Stage Filtering (Cost & Token Optimization):** A deterministic regex gatekeeper (`src/hard_filters.py`) uses word-boundary matching (`\b`) to eliminate non-compliant or out-of-scope roles at **0 token cost** before invoking the LLM.
 * **Structured AI Evaluation:** Uses `google-genai` with `response_mime_type="application/json"` and `temperature=0.1` (`src/evaluator.py`) to enforce deterministic schema outputs (`score`, `visa_safe`, `constraints_ok`, `reason`, and tailored `cv_angle`).
+* **Visa-aware, not contract-blind:** permanent, temporary and fixed-term roles are all PAYE employment, so the agent no longer restricts searches to permanent roles. Self-employed, freelance and contractor roles are removed by the hard filters and double-checked by the LLM.
+* **Grounded drafts:** the outreach prompt may only use facts from the candidate profile, and every draft is reviewed by a human before it is sent.
 * **Public/Private Separation:** Public configuration (`config.example.yaml`) lives in version control, while sensitive credentials and candidate constraints are injected via `.env` locally or encrypted **GitHub Secrets** in CI/CD. Daily outputs are stored as private GitHub Actions Artifacts rather than committed to the public tree.
 
 ## Project Structure
@@ -19,12 +29,15 @@ An automated, zero-cost AI job scouting pipeline built with Python, the Reed UK 
 ```text
 uk-job-scout-agent/
 ├── .github/workflows/
-│   └── daily_scout.yml      # Scheduled daily cron job (08:00 UTC) + manual trigger
+│   └── daily_scout.yml      # Daily cron (08:00 UTC) + manual trigger with mode choice
 ├── src/
-│   ├── fetcher.py           # Reed UK API client with O(1) set deduplication
+│   ├── fetcher.py           # Reed + Adzuna clients, dedupe across boards, freshness filter
 │   ├── hard_filters.py      # Deterministic regex exclusion filter
-│   ├── evaluator.py         # Gemini structured rubric evaluator
+│   ├── companies.py         # Group ads by employer, drop agencies, sector pre-rank
+│   ├── report.py            # Markdown digests
+│   ├── evaluator.py         # Gemini rubrics: job fit and company fit + draft pitch
 │   └── main.py              # Pipeline orchestrator
+├── tests/                   # pytest suite + sample data for --dry-run
 ├── config.example.yaml      # Public search parameters & exclusion keywords
 ├── requirements.txt         # Minimal dependencies (requests, google-genai, pyyaml, python-dotenv)
 └── .gitignore               # Protects .env, private YAML profiles, virtualenvs, and outputs
@@ -43,6 +56,8 @@ uk-job-scout-agent/
    Create a `.env` file in the root directory:
    ```env
    REED_API_KEY=your_reed_api_key
+   ADZUNA_APP_ID=your_adzuna_app_id
+   ADZUNA_APP_KEY=your_adzuna_app_key
    GEMINI_API_KEY=your_gemini_api_key
    ```
    Create a `profile.private.yaml` file with your candidate constraints and background:
@@ -55,13 +70,16 @@ uk-job-scout-agent/
 
 3. **Run the pipeline:**
    ```bash
-   python src/main.py
+   python src/main.py --mode offers      # part-time listings
+   python src/main.py --mode companies   # employers to pitch, with draft messages
+   python src/main.py --mode all --dry-run   # sample data, no keys, no LLM calls
+   python -m pytest -q tests
    ```
-   Approved matches (`score >= 7/10`) are saved locally to `output/matches_YYYY-MM-DD.json`.
+   Results are saved to `output/` as a readable Markdown digest plus JSON. A source without keys is skipped with a warning, so the agent still runs with only one board configured.
 
 ## Automated Cloud Execution (GitHub Actions)
 
 To run daily at £0 cost without a local machine:
 1. Navigate to **Settings → Secrets and variables → Actions** in your repository.
-2. Add three repository secrets: `REED_API_KEY`, `GEMINI_API_KEY`, and `CANDIDATE_PROFILE_YAML`.
-3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC`. Download results from the run's **Artifacts** section (`uk-job-matches`).
+2. Add repository secrets: `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (free at developer.adzuna.com), `GEMINI_API_KEY`, and `CANDIDATE_PROFILE_YAML`.
+3. Trigger manually via **Actions → Daily UK Job Scout → Run workflow**, or let it run automatically every day at `08:00 UTC` (offers daily, companies on Mondays). Download results from the run's **Artifacts** section (`uk-job-scout-results`).

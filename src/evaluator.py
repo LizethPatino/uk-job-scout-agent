@@ -1,16 +1,31 @@
 import json
 import os
-from google import genai
-from google.genai import types
+
+MODEL_DEFAULT = "gemini-3.5-flash-lite"
 
 
-def evaluate_job_with_gemini(job: dict, candidate_profile: str) -> dict:
+def _ask_gemini(prompt: str, model: str) -> dict:
+    # Imported here so the dry run and the tests work without the SDK installed.
+    from google import genai
+    from google.genai import types
+
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("Missing GEMINI_API_KEY in environment variables.")
 
     client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model=model,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.1,
+        ),
+    )
+    return json.loads(response.text)
 
+
+def evaluate_job_with_gemini(job: dict, candidate_profile: str, model: str = MODEL_DEFAULT) -> dict:
     prompt = f"""
     Evaluate this UK job listing for the following candidate:
 
@@ -25,8 +40,8 @@ def evaluate_job_with_gemini(job: dict, candidate_profile: str) -> dict:
     - Description: {job['description']}
 
     Strictly evaluate:
-    1. UK Student Visa compliance: Is it a traditional PAYE employee contract with part-time or flexible shifts (no self-employment, freelance, B2B, or contractor roles)?
-    2. Work-setting fit: Is it desk-based, remote, or an academic/cultural venue role, with no manual handling or long on-your-feet shifts?
+    1. UK Student Visa compliance: Is it an employee contract paid through PAYE (permanent, temporary or fixed-term are all fine), part-time or with flexible hours that can stay within 20 hours a week in term time? Self-employment, freelance, B2B or contractor engagements are NOT compliant.
+    2. Work-setting fit: Is it desk-based, remote, or an academic/cultural venue role, with no manual handling or long on-your-feet shifts? Roles working with children are NOT a fit.
     3. Role alignment: How well does it match her background or target roles?
 
     Respond ONLY with a valid JSON object matching this exact schema:
@@ -38,13 +53,43 @@ def evaluate_job_with_gemini(job: dict, candidate_profile: str) -> dict:
       "cv_angle": "<recommended CV focus: Tech/UX, Bilingual Support, or Academic/Cultural, plus 1 key bullet to highlight>"
     }}
     """
+    return _ask_gemini(prompt, model)
 
-    response = client.models.generate_content(
-    model="gemini-3.5-flash-lite",
-    contents=prompt,
-    config=types.GenerateContentConfig(
-        response_mime_type="application/json",
-        temperature=0.1,
-    ),
-)
-    return json.loads(response.text)
+
+def evaluate_company_with_gemini(company: dict, candidate_profile: str, model: str = MODEL_DEFAULT) -> dict:
+    roles = "\n".join(
+        f"    - {r['title']} ({r['location']}): {r['description'][:600]}"
+        for r in company["roles"][:3]
+    )
+    prompt = f"""
+    You help an experienced software engineer find a part-time employee role in London.
+    The company below is advertising engineering roles (often full-time). Decide whether it is
+    worth pitching a part-time arrangement to them, and draft the first message.
+
+    CANDIDATE PROFILE & CONSTRAINTS:
+    {candidate_profile}
+
+    COMPANY: {company['company']}
+    OPEN ROLES:
+{roles}
+
+    Rules:
+    - Score fit from 1 to 10: overlap between her real experience and their stack and domain,
+      and how plausible a part-time (16-20 h/week) employee arrangement is for a company like this.
+      Large corporates with rigid hiring, and roles that clearly need on-call or full-time presence, score low.
+    - The message must only use facts that appear in the candidate profile. Never invent numbers,
+      employers, projects or skills. If the profile has no fact for something, leave it out.
+    - The message: plain British English, no buzzwords, under 120 words, addressed to the hiring
+      manager or founder. Mention one concrete reason she fits THIS company, the offer
+      (16-20 h/week in term time, full-time in university vacations, PAYE employee contract),
+      and a short ask for a 15-minute call. No subject line, no signature.
+
+    Respond ONLY with a valid JSON object matching this exact schema:
+    {{
+      "score": <integer from 1 to 10>,
+      "why_fit": "<one sentence in English>",
+      "risks": "<one sentence in English, or empty string>",
+      "outreach_message": "<the draft message>"
+    }}
+    """
+    return _ask_gemini(prompt, model)

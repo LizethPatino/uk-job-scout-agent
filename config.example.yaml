@@ -1,31 +1,132 @@
+# Public search settings. Private candidate data lives in profile.private.yaml
+# (local) or the CANDIDATE_PROFILE_YAML secret (GitHub Actions).
+
+llm:
+  model: "gemini-3.5-flash-lite"
+  # Hard cap on LLM calls per run, to stay inside the free tier.
+  max_offer_evaluations: 25
+  max_company_evaluations: 15
+
 search:
   location: "London"
   distance_miles: 15
   results_to_take: 50
+  # Ignore listings older than this (keeps each daily digest fresh).
+  max_days_old: 14
+  # Which job boards to query. A source without API keys is skipped with a warning.
+  sources: ["reed", "adzuna"]
+
+# ── Mode 1: offers ────────────────────────────────────────────────────────────
+# Part-time listings (permanent, temporary and fixed-term are all fine:
+# they are PAYE employment. Self-employed and contractor roles are filtered out).
+offers:
+  min_score: 7
   queries:
+    # Tech
     - "part time frontend developer"
-    - "part time backend developer"
+    - "part time react developer"
+    - "part time software engineer"
+    - "part time full stack developer"
+    - "part time web developer"
+    - "part time javascript developer"
     - "part time UX designer"
-    - "part time spanish support"
+    - "part time UX engineer"
+    - "part time QA tester"
+    - "part time technical support"
+    - "student developer"
+    - "web content assistant"
+    # Spanish-speaking desk roles
+    - "part time spanish speaking customer support"
+    - "spanish speaking customer success"
+    - "spanish speaker technical support"
+    # University and cultural venues
+    - "university temporary administrator"
+    - "research assistant part time"
+    - "digital assistant university"
     - "exam invigilator"
-    - "visitor experience museum"
+
+# ── Mode 2: companies ─────────────────────────────────────────────────────────
+# Companies that are hiring engineers right now (often full-time) are the best
+# targets for a direct part-time pitch, because they have the need and the budget.
+companies:
+  min_score: 7
+  queries:
+    - "react developer"
+    - "frontend engineer"
+    - "full stack engineer"
+    - "node.js developer"
+    - "typescript developer"
+    - "product engineer"
+    - "design engineer"
+    - "UX engineer"
+  # Zero-token sector boost: companies whose ads mention these words rank higher.
+  sector_keywords:
+    - "fintech"
+    - "payments"
+    - "checkout"
+    - "e-commerce"
+    - "ecommerce"
+    - "marketplace"
+    - "healthtech"
+    - "health"
+    - "pharma"
+    - "music"
+    - "audio"
+    - "creative"
+    - "creator"
+    - "design"
+    - "edtech"
+    - "ai"
+    - "latam"
+    - "latin america"
+    - "spanish"
+  # Employer names containing these words are almost always recruitment agencies.
+  agency_keywords:
+    - "recruit"
+    - "recruitment"
+    - "resourcing"
+    - "talent"
+    - "staffing"
+    - "search"
+    - "consultancy"
+    - "consulting"
+    - "people"
+    - "hr solutions"
+    - "selection"
+    - "associates"
+    - "partners"
 
 hard_filters:
-
+  # Word-boundary matches on title + description. Keep them specific:
+  # a broad word such as "delivery" would also drop "continuous delivery" dev roles.
   excluded_keywords:
     - "self-employed"
     - "self employed"
     - "freelance"
+    - "freelancer"
     - "contractor"
-    - "b2b"
-    - "ir35"
+    - "outside ir35"
+    - "inside ir35"
+    - "day rate"
+    - "per day"
+    - "umbrella company"
     - "dbs required"
     - "enhanced dbs"
     - "warehouse"
     - "heavy lifting"
-    - "driver"
-    - "delivery"
+    - "manual handling"
+    - "delivery driver"
+    - "delivery rider"
+    - "courier"
     - "hgv"
     - "nurse"
     - "care worker"
+    - "carer"
+    - "childcare"
+    - "nanny"
+    - "tutor children"
+    - "teaching assistant"
+    - "sales assistant"
+    - "retail assistant"
+    - "commission only"
     - "full-time only"
